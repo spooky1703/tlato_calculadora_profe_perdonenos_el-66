@@ -54,8 +54,9 @@
       coeficientes
     };
   }
-  function completar(vectores) {
+  function completar(vectores, soloAnadir = false) {
     const datos = analizar(vectores, null, 'base');
+    if (soloAnadir && !datos.independientes) throw new Error('Tu conjunto es LD. Primero quita los vectores redundantes y usa la base obtenida en el editor.');
     const dimension = datos.originales[0].length;
     if (dimension >= global.col_max) throw new Error(`Completar una base admite hasta ${global.col_max - 1} componentes con el límite actual del motor.`);
     const base = datos.base.slice(), agregados = [];
@@ -73,5 +74,5 @@
     if (G.reducir(matriz, base.length).columnasPivote.length !== dimension) throw new Error('La base no superó la comprobación de independencia.');
     return {...datos, baseCompleta: base, agregados};
   }
-  global.Unidad2 = { analizar, completar };
+  global.Unidad2 = { analizar, completar, anadir: vectores => completar(vectores, true) };
 })(window);

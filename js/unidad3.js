@@ -35,6 +35,18 @@
     if (ortogonales.length !== base.length || !unitarios) throw new Error('La base no superó la comprobación final.');
     return {datos, ortogonales, normasCuadradas, dimension: base.length, unitarios};
   }
+  function normalizar(vectores) {
+    const datos = global.Unidad2.analizar(vectores, null, 'base');
+    const ortogonales = datos.originales;
+    const normasCuadradas = ortogonales.map(v => productoPunto(v, v));
+    for (let i = 0; i < ortogonales.length; i++) {
+      if (normasCuadradas[i].esCero()) throw new Error('No puedes normalizar el vector cero.');
+      for (let j = 0; j < i; j++) {
+        if (!productoPunto(ortogonales[i], ortogonales[j]).esCero()) throw new Error('Estos vectores no son ortogonales. Aplica primero Gram-Schmidt.');
+      }
+    }
+    return {datos, ortogonales, normasCuadradas, dimension: ortogonales.length, unitarios: true};
+  }
   // Raíz entera por Newton: no se prueban millones de divisores.
   function raizEntera(n) {
     if (n < 0n) throw new Error('La raíz requiere un valor no negativo.');
@@ -44,5 +56,5 @@
     while (y < x) { x = y; y = (x + n / x) / 2n; }
     return x;
   }
-  global.Unidad3 = {analizar, productoPunto, raizEntera};
+  global.Unidad3 = {analizar, normalizar, productoPunto, raizEntera};
 })(window);

@@ -43,3 +43,17 @@ assert.throws(()=>U3.raizEntera(-1n));
 const ui=fs.readFileSync(`${__dirname}/../js/unidad3-ortogonalidad.js`,'utf8');
 assert(!/obtenerIndicesPivote|crearFrac|mcdBigInt|ejecutarGramSchmidt/.test(ui));
 console.log('U2/U3: captura LD, completar, cero, racionales, raíces grandes y 200 recorridos aleatorios comprobados.');
+
+assert.throws(()=>U2.anadir(caso),/LD/);
+const independientes=[['1','0','0'],['0','1','0']];
+const ampliada=U2.anadir(independientes);
+assert.equal(ampliada.agregados.length,1);
+assert.equal(ampliada.baseCompleta[0][0].aTexto(),'1');
+assert.throws(()=>U3.normalizar([['1','1'],['1','0']]),/ortogonales/);
+assert.throws(()=>U3.normalizar([['0','0']]),/cero/);
+const normalizada=U3.normalizar([['2','0','0'],['0','3','0']]);
+assert.equal(normalizada.dimension,2);
+assert.equal(normalizada.ortogonales[0][0].aTexto(),'2');
+assert.equal(normalizada.normasCuadradas[0].aTexto(),'4');
+assert.equal(normalizada.normasCuadradas[1].aTexto(),'9');
+console.log('Añadir no quita vectores; normalizar no completa ni ortogonaliza.');

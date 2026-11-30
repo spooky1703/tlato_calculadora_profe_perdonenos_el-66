@@ -28,6 +28,7 @@
 
   let unidadActiva = '1';
   let actividad = 'generado'; // 'generado' | 'li-ld' | 'base' | 'completar'
+  let datosGrafica = null, baseParaEditor = null;
   let numVectores = 3;
   let dimension = 3;
 
@@ -40,24 +41,24 @@
 
   const textosActividad = {
     'generado': {
-      titulo: '¿El vector γ pertenece al espacio generado ⟨S⟩?',
-      desc: 'Captura el conjunto S = {α₁, …, αₙ} y el vector objetivo γ para comprobar si γ ∈ ⟨S⟩.',
+      titulo: '¿γ pertenece al espacio generado?',
+      desc: 'Introduce tu conjunto S y el vector γ que quieres comprobar.',
       boton: 'Verificar si γ ∈ ⟨S⟩'
     },
     'li-ld': {
-      titulo: '¿El conjunto S es linealmente independiente (LI) o dependiente (LD)?',
-      desc: 'Analiza el conjunto S = {α₁, …, αₙ} mediante el sistema homogéneo [S | 0].',
+      titulo: 'Analizar tu conjunto',
+      desc: 'Comprueba si tus vectores son independientes o si hay redundancias.',
       boton: 'Determinar LI o LD'
     },
     'base': {
-      titulo: 'Extraer una base del espacio generado ⟨S⟩',
-      desc: 'A partir de un conjunto S = {α₁, …, αₙ}, identifica los vectores pivote que forman una base.',
+      titulo: 'Extraer una base de ⟨S⟩',
+      desc: 'Conserva los vectores necesarios para generar el mismo espacio.',
       boton: 'Obtener base de ⟨S⟩'
     },
     'completar': {
-      titulo: 'Quitar / Añadir vectores para formar base de ℝⁿ',
-      desc: 'Elimina vectores dependientes (LD → LI) y añade vectores canónicos independientes hasta completar una base de ℝⁿ.',
-      boton: 'Completar base de ℝⁿ'
+      titulo: 'Añadir vectores a tu conjunto LI',
+      desc: 'Conserva tu conjunto LI y añade solo los vectores necesarios para generar ℝⁿ.',
+      boton: 'Añadir vectores'
     }
   };
 
@@ -99,7 +100,7 @@
       });
       if (subtituloHeader) subtituloHeader.textContent = 'Resolución de sistemas de ecuaciones lineales mediante Gauss-Jordan';
       if (navMovil) {
-        navMovil.innerHTML = '<span class="indicador-activo" aria-hidden="true"></span> Unidad 1 <span class="detalle-unidad-movil">· Álgebra lineal</span>';
+        navMovil.innerHTML = '<span class="indicador-activo" aria-hidden="true"></span> Unidad 1 <span class="detalle-unidad-movil">· Gauss-Jordan</span>';
       }
     } else if (num === '2') {
       bloquesU1.forEach(el => { el.hidden = true; });
@@ -179,6 +180,10 @@
 
   function renderizarVectores() {
     resultadoEl.hidden = true;
+    datosGrafica = null; baseParaEditor = null;
+    document.getElementById('u2-graficar').hidden = true;
+    document.getElementById('u2-usar-base').hidden = true;
+    document.getElementById('u2-limite-grafica').hidden = true;
     zonaVectores.replaceChildren();
 
     const bloqueS = document.createElement('div');
@@ -285,16 +290,10 @@
     errorEl.hidden = false;
   }
 
-  function agregarVector(nodo, vector) {
-    nodo.append(' = (');
-    vector.forEach((v, i) => { if (i) nodo.append(', '); nodo.append(fraccionVisual(v)); });
-    nodo.append(')');
-  }
-
-  function renderizarRref(matriz, colsIncognitas) {
+  function renderizarRref(matriz, colsIncognitas, aumentada = true) {
     const tabla = document.createElement('div');
     tabla.className = 'tabla-resultado';
-    tabla.style.gridTemplateColumns = `repeat(${colsIncognitas}, minmax(56px, max-content)) 2px minmax(56px, max-content)`;
+    tabla.style.gridTemplateColumns = `repeat(${colsIncognitas}, minmax(56px, max-content))${aumentada ? " 2px minmax(56px, max-content)" : ""}`;
     matriz.forEach((fila, i) => {
       const filaEl = document.createElement('div');
       filaEl.className = 'fila-resultado';
@@ -309,137 +308,75 @@
       });
       tabla.append(filaEl);
     });
+    if (aumentada) {
     const sep = document.createElement('span');
     sep.className = 'separador-aumentada';
     sep.setAttribute('aria-hidden', 'true');
     sep.style.gridColumn = colsIncognitas + 1;
     sep.style.gridRow = `1 / span ${matriz.length}`;
     tabla.append(sep);
+    }
     matrizRrefEl.replaceChildren(tabla);
   }
+
+  document.getElementById('u2-graficar').onclick = () => {
+    if (datosGrafica) window.GraficaColumnas.abrirVectores(datosGrafica, numVectores);
+  };
+  document.getElementById('u2-usar-base').onclick = () => {
+    if (!baseParaEditor || !baseParaEditor.length) return;
+    vectoresS = baseParaEditor.map(v => v.map(x => x.aTexto()));
+    numVectores = vectoresS.length;
+    renderizarVectores();
+  };
 
   document.getElementById('u2-calcular').onclick = () => {
     errorEl.hidden = true;
     try {
       const datos = actividad === 'completar'
-        ? window.Unidad2.completar(vectoresS)
+        ? window.Unidad2.anadir(vectoresS)
         : window.Unidad2.analizar(vectoresS, vectorGamma, actividad);
       const res = datos.resultado;
+      datosGrafica = actividad === 'generado' ? Array.from({length: dimension}, (_, i) => [...datos.originales.map(v => v[i]), F.desdeTexto(vectorGamma[i])]) : null;
+      baseParaEditor = actividad === 'base' ? datos.base : actividad === 'completar' ? datos.baseCompleta : null;
+      document.getElementById('u2-graficar').hidden = !datosGrafica || dimension > 3;
+      document.getElementById('u2-limite-grafica').hidden = !datosGrafica || dimension <= 3;
+      document.getElementById('u2-usar-base').hidden = !baseParaEditor || !baseParaEditor.length;
       renderizarRref(res.matriz, numVectores);
       detalleEl.replaceChildren();
 
       if (actividad === 'generado') {
-        if (res.tipo === 'incompatible') {
-          veredictoEl.textContent = '✗ γ NO pertenece al espacio generado ⟨S⟩';
-          const p = document.createElement('p');
-          p.textContent = 'Al reducir [S | γ] aparece una fila contradictoria (0 = b con b ≠ 0), por lo que no existen escalares que generen a γ.';
-          detalleEl.append(p);
-        } else {
-          veredictoEl.textContent = '✓ γ SÍ pertenece al espacio generado ⟨S⟩';
-          const p = document.createElement('p');
-          p.textContent = res.tipo === 'unica'
-            ? 'Existen escalares únicos c₁, …, cₙ tales que γ = c₁α₁ + … + cₙαₙ:'
-            : 'Existen infinitos escalares (asignando 0 a las variables libres, una solución particular es):';
-          detalleEl.append(p);
-
-          const lista = document.createElement('div');
-          lista.className = 'u2-escalares';
-          for (let j = 0; j < numVectores; j++) {
-            const filaPiv = res.columnasPivote.indexOf(j);
-            const valorEscalar = filaPiv !== -1 ? res.matriz[filaPiv][numVectores] : F.desdeTexto('0');
-            const chip = document.createElement('span');
-            chip.className = 'u2-chip';
-            chip.append(`c${j + 1} = `, fraccionVisual(valorEscalar));
-            lista.append(chip);
-          }
-          detalleEl.append(lista);
-        }
+        veredictoEl.textContent = datos.pertenece ? 'γ sí pertenece al espacio generado ⟨S⟩' : 'γ no pertenece al espacio generado ⟨S⟩';
       } else if (actividad === 'li-ld') {
-        if (res.tipo === 'unica') {
-          veredictoEl.textContent = '✓ Conjunto Linealmente Independiente (LI)';
-          const p = document.createElement('p');
-          p.textContent = `Los ${numVectores} vectores tienen pivote en cada columna (solo admite la solución trivial c₁ = … = c${numVectores} = 0). Ningún vector es redundante.`;
-          detalleEl.append(p);
+        veredictoEl.textContent = datos.independientes ? 'Conjunto LI' : 'Conjunto LD';
+      } else {
+        const base = baseParaEditor;
+        veredictoEl.textContent = actividad === 'base'
+          ? (base.length ? 'Base del espacio generado ⟨S⟩' : 'Base vacía ∅ · espacio {0}')
+          : `Base de ℝ${dimension}`;
+        const mensaje = document.createElement('p');
+        mensaje.className = 'ayuda';
+        if (actividad === 'base') {
+          const quitados = datos.originales.length - base.length;
+          mensaje.textContent = quitados === 0
+            ? 'No es necesario quitar vectores: tu conjunto ya es LI.'
+            : `Se ${quitados === 1 ? 'quitó 1 vector redundante' : `quitaron ${quitados} vectores redundantes`}. El espacio generado se conserva.`;
         } else {
-          veredictoEl.textContent = '⚠ Conjunto Linealmente Dependiente (LD)';
-          const libres = [];
-          for (let j = 0; j < numVectores; j++) {
-            if (!res.columnasPivote.includes(j)) libres.push(`α${j + 1}`);
-          }
-          const p = document.createElement('p');
-          p.textContent = `Existen variables libres (${libres.join(', ')}), por lo que hay soluciones no triviales y al menos un vector depende de los demás.`;
-          detalleEl.append(p);
+          const añadidos = datos.agregados.length;
+          mensaje.textContent = añadidos === 0
+            ? `No es necesario añadir vectores: tu conjunto ya es una base de ℝ${dimension}.`
+            : `Se ${añadidos === 1 ? 'añadió 1 vector' : `añadieron ${añadidos} vectores`} para completar una base de ℝ${dimension}. Tus vectores originales se conservan.`;
         }
-      } else if (actividad === 'base') {
-        const indicesPivote = res.columnasPivote.filter(col => col < numVectores);
-        const dimSubespacio = indicesPivote.length;
-
-        if (dimSubespacio === 0) {
-          veredictoEl.textContent = 'Espacio generado trivial {0} · dim(⟨S⟩) = 0';
-          const p = document.createElement('p');
-          p.textContent = 'Todos los vectores capturados son el vector cero; la base es el conjunto vacío ∅.';
-          detalleEl.append(p);
-        } else {
-          veredictoEl.textContent = `Base extraída: B = {${indicesPivote.map(i => `α${i + 1}`).join(', ')}} · dim(⟨S⟩) = ${dimSubespacio}`;
-          const p = document.createElement('p');
-          p.textContent = 'Los vectores con columna pivote conservan el mismo espacio generado sin redundancias:';
-          detalleEl.append(p);
-
-          const lista = document.createElement('div');
-          lista.className = 'u2-base-lista';
-          for (let j = 0; j < numVectores; j++) {
-            const enBase = indicesPivote.includes(j);
-            const chip = document.createElement('span');
-            chip.className = 'u2-chip' + (enBase ? '' : ' descartado');
-            chip.textContent = enBase
-              ? `✓ α${j + 1}`
-              : `✗ α${j + 1} (redundante)`;
-            if (enBase) agregarVector(chip, datos.originales[j]);
-            lista.append(chip);
-          }
-          detalleEl.append(lista);
-        }
-      } else if (actividad === 'completar') {
-        const indicesPivote = datos.indicesBase;
-        const agregados = datos.agregados.map(a => ({nombre: `e${a.indice + 1}`, comps: a.vector.map(v => v.aTexto())}));
-
-        const nombresFinales = [
-          ...indicesPivote.map(i => `α${i + 1}`),
-          ...agregados.map(a => a.nombre)
-        ];
-
-        veredictoEl.textContent = `✓ Base de ℝ${dimension}: B = {${nombresFinales.join(', ')}}`;
-
-        const p = document.createElement('p');
-        const quitadosCount = numVectores - indicesPivote.length;
-        p.textContent = `Proceso: ${quitadosCount > 0 ? `se quitaron ${quitadosCount} vector(es) LD para obtener un conjunto LI` : 'el conjunto inicial ya era LI'}, y ${agregados.length > 0 ? `se añadieron ${agregados.length} vector(es) canónico(s) para alcanzar dim = ${dimension}` : `ya cubría toda la dimensión ℝ${dimension}`}:`;
-        detalleEl.append(p);
-
-        const lista = document.createElement('div');
-        lista.className = 'u2-base-lista';
-
-        for (let j = 0; j < numVectores; j++) {
-          const conservado = indicesPivote.includes(j);
-          const chip = document.createElement('span');
-          chip.className = 'u2-chip' + (conservado ? '' : ' descartado');
-          chip.textContent = conservado
-            ? `✓ Conservado α${j + 1}`
-            : `✗ Quitado α${j + 1} (LD)`;
-          if (conservado) agregarVector(chip, datos.originales[j]);
-          lista.append(chip);
-        }
-
-        agregados.forEach(ag => {
-          const chip = document.createElement('span');
-          chip.className = 'u2-chip agregado';
-          chip.textContent = `+ Añadido ${ag.nombre}`;
-          agregarVector(chip, ag.comps.map(F.desdeTexto));
-          lista.append(chip);
-        });
-
-        detalleEl.append(lista);
+        detalleEl.append(mensaje);
+        if (base.length) {
+          const matrizBase = Array.from({length: dimension}, (_, i) => base.map(v => v[i]));
+          renderizarRref(matrizBase, base.length, false);
+        } else matrizRrefEl.replaceChildren();
       }
 
+      document.getElementById('u2-titulo-resultado').textContent = {
+        generado: 'Resultado de pertenencia', 'li-ld': 'Análisis del conjunto',
+        base: 'Base del espacio generado', completar: `Base de ℝ${dimension}`
+      }[actividad];
       resultadoEl.hidden = false;
     } catch (err) {
       mostrarError(err.message);

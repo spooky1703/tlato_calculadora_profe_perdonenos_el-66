@@ -14,6 +14,7 @@
   const verificacionEl = document.getElementById('u3-verificacion');
 
   let actividad = 'ortogonal'; // 'ortogonal' | 'ortonormal'
+  let baseParaNormalizar = null;
   let numVectores = 3;
   let dimension = 3;
 
@@ -68,8 +69,8 @@
       btn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">calculate</span> Obtener base ortogonal';
     } else {
       titulo.textContent = 'Bases ortonormales';
-      desc.textContent = 'Quita vectores LD → Añade vectores hasta formar base → Aplica Gram-Schmidt → Normaliza cada vector para cumplir que es base, conjunto ortogonal y unitario.';
-      btn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">calculate</span> Obtener base ortonormal';
+      desc.textContent = 'Introduce vectores ortogonales no nulos. Cada uno se divide entre su norma, sin añadir ni quitar vectores.';
+      btn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">calculate</span> Normalizar vectores';
     }
 
     resultadoEl.hidden = true;
@@ -131,6 +132,8 @@
 
   function renderizarVectores() {
     resultadoEl.hidden = true;
+    baseParaNormalizar = null;
+    document.getElementById('u3-usar-ortogonal').hidden = true;
     zonaVectores.replaceChildren();
 
     const bloqueS = document.createElement('div');
@@ -197,23 +200,26 @@
     errorEl.hidden = false;
   }
 
+  document.getElementById('u3-usar-ortogonal').onclick = () => {
+    if (!baseParaNormalizar) return;
+    vectoresS = baseParaNormalizar.map(v => v.map(x => x.aTexto()));
+    numVectores = vectoresS.length;
+    cambiarActividadU3('ortonormal');
+    renderizarVectores();
+  };
+
   document.getElementById('u3-calcular').onclick = () => {
     errorEl.hidden = true;
     try {
       const completa = actividad === 'ortonormal';
-      const r = window.Unidad3.analizar(vectoresS, completa);
+      const r = completa ? window.Unidad3.normalizar(vectoresS) : window.Unidad3.analizar(vectoresS);
       const base = r.ortogonales;
-      pipelineEl.hidden = !completa;
+      pipelineEl.hidden = true;
       propiedadesBoxEl.hidden = !completa;
-      if (completa) {
-        const nombres = r.datos.indicesBase.map(i => `α${i + 1}`);
-        document.getElementById('u3-etapa-li').textContent = nombres.length ? `{${nombres.join(', ')}}` : '∅';
-        document.getElementById('u3-etapa-base').textContent = `{${[...nombres, ...r.datos.agregados.map(a => `e${a.indice + 1}`)].join(', ')}}`;
-        document.getElementById('u3-etapa-ortog').textContent = `{${base.map((_, i) => `u${i + 1}`).join(', ')}}`;
-        document.getElementById('u3-etapa-orton').textContent = `{${base.map((_, i) => `v${i + 1}`).join(', ')}}`;
-      }
+      baseParaNormalizar = !completa && base.length ? base : null;
+      document.getElementById('u3-usar-ortogonal').hidden = !baseParaNormalizar;
       veredictoEl.textContent = completa
-        ? `Base ortonormal de ℝ${dimension} · ${r.dimension} vectores`
+        ? `Base ortonormal del espacio generado · dimensión ${r.dimension} en ℝ${dimension}`
         : base.length ? `Base ortogonal del espacio generado ⟨S⟩ · dimensión ${r.dimension}` : 'Espacio generado {0}: su base es el conjunto vacío ∅.';
       baseVectoresEl.replaceChildren();
       const fila = document.createElement('div'); fila.className = 'u2-fila-vectores';
@@ -221,7 +227,7 @@
       baseVectoresEl.append(fila);
       propiedadesEl.replaceChildren();
       if (completa) {
-        for (const texto of [`✓ Base: ${r.dimension} vectores independientes en ℝ${dimension}.`, '✓ Ortogonales: los productos punto entre vectores distintos son cero.', '✓ Unitarios: al dividir por su norma, cada norma al cuadrado es uno.']) {
+        for (const texto of [`✓ Base del espacio generado: ${r.dimension} vectores independientes.`, '✓ Ortogonales: los productos punto entre vectores distintos son cero.', '✓ Unitarios: al dividir por su norma, cada norma al cuadrado es uno.']) {
           const p = document.createElement('p'); p.textContent = texto; propiedadesEl.append(p);
         }
       }

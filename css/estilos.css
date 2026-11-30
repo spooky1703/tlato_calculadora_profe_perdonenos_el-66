@@ -896,3 +896,5 @@ input.celda { cursor: text; }
 }
 
 #controles-parametros[hidden] { display: none !important; }
+
+.u2-matriz-visible { margin: 24px 0; padding: 12px 0; }

@@ -84,7 +84,7 @@
     return pivotes;
   }
 
-  // SISTEMAS: reducir [A | b], incluyendo b si aparece una contradicción.
+  // SISTEMAS: reducir [A | b]
   function reducir(entrada, n, registrar = null, detalle = null, saltar = null) {
     if (!Number.isInteger(n) || n < 1 || n >= global.col_max) throw new Error(`El número de incógnitas debe estar entre 1 y ${global.col_max - 1}.`);
     const matriz = copiar(entrada, n + 1);
@@ -110,25 +110,22 @@
     return { existe, matriz, inversa: existe ? matriz.map(fila => fila.slice(n)) : null };
   }
 
-  // DETERMINANTE: aquí NO hacemos 1 los pivotes ni hacemos ceros arriba.
+  // DETERMINANTE
   function determinante(entrada) {
     const matriz = cuadrada(entrada);
     let intercambios = 0;
     for (let col = 0; col < matriz.length; col++) {
       const candidata = buscarPivote(matriz, col, col);
-      // Sin pivote en esta columna, la matriz cuadrada es singular.
       if (candidata < 0) return { valor: F.CERO, matriz, intercambios };
       if (candidata !== col) {
         intercambiar(matriz, col, candidata);
         intercambios++;
       }
-      // Restar un múltiplo de otra fila NO cambia el determinante.
       cerosAbajo(matriz, col, col);
     }
-    // Ya es triangular: multiplicamos los números de la diagonal.
+    // triangular
     let valor = F.UNO;
     for (let i = 0; i < matriz.length; i++) valor = valor.multiplicar(matriz[i][i]);
-    // Cada intercambio cambia el signo. Dos intercambios lo dejan igual.
     if (intercambios % 2 === 1) valor = valor.negar();
     return { valor, matriz, intercambios };
   }
