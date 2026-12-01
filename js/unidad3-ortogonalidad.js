@@ -24,25 +24,78 @@
     ['0', '0', '0']
   ];
 
-  function normalizarComponenteVisual(comp, normaSq) {
+function normalizarComponenteVisual(comp, normaSq) {
     if (comp.esCero()) return fraccionVisual(comp);
-    const rn = window.Unidad3.raizEntera(normaSq.n);
-    const rd = window.Unidad3.raizEntera(normaSq.d);
-    if (rn * rn === normaSq.n && rd * rd === normaSq.d) {
-      return fraccionVisual(comp.dividir(new F(rn, rd)));
+
+    const p = normaSq.n;
+    const q = normaSq.d;
+    const pq = p * q;
+
+    // Extraer el mayor factor cuadrado f² tal que p*q = f² * d (con d libre de cuadrados)
+    let fuera = window.Unidad3.raizEntera(pq);
+    while (fuera > 1n && pq % (fuera * fuera) !== 0n) {
+      fuera -= 1n;
     }
-    const frac = document.createElement('span'); frac.className = 'fraccion';
-    const num = document.createElement('span'); num.className = 'numerador'; num.append(fraccionVisual(comp));
-    const barra = document.createElement('span'); barra.className = 'barra';
-    const den = document.createElement('span'); den.className = 'denominador';
-    const raiz = document.createElement('span'); raiz.className = 'u3-radical';
-    const signo = document.createElement('span'); signo.className = 'u3-radical-simbolo'; signo.textContent = '√';
-    const contenido = document.createElement('span'); contenido.className = 'u3-radical-contenido'; contenido.append(fraccionVisual(normaSq));
-    raiz.append(signo, contenido); den.append(raiz); frac.append(num, barra, den);
-    frac.setAttribute('aria-label', `${comp.aTexto()} dividido entre la raíz de ${normaSq.aTexto()}`);
+    const dentro = pq / (fuera * fuera);
+
+    // Coeficiente racional simplificado: (comp.n * fuera) / (comp.d * p)
+    const coef = new F(comp.n * fuera, comp.d * p);
+
+    // Si dentro === 1n, la raíz es exacta y el resultado es una fracción simple
+    if (dentro === 1n) {
+      return fraccionVisual(coef);
+    }
+
+    const negativo = coef.n < 0n;
+    const absNum = negativo ? -coef.n : coef.n;
+    const absDen = coef.d;
+
+    const raiz = document.createElement('span');
+    raiz.className = 'u3-radical';
+    const signo = document.createElement('span');
+    signo.className = 'u3-radical-simbolo';
+    signo.textContent = '√';
+    const contenido = document.createElement('span');
+    contenido.className = 'u3-radical-contenido';
+    contenido.textContent = dentro.toString();
+    raiz.append(signo, contenido);
+
+    const ariaTexto = `${negativo ? 'menos ' : ''}${absNum !== 1n ? absNum.toString() + ' ' : ''}raíz de ${dentro}${absDen !== 1n ? ' sobre ' + absDen : ''}`;
+
+    // Si el denominador racionalizado es 1, no se dibuja barra de fracción
+    if (absDen === 1n) {
+      const wrap = document.createElement('span');
+      wrap.style.display = 'inline-flex';
+      wrap.style.alignItems = 'center';
+      if (negativo) wrap.append('−');
+      if (absNum !== 1n) wrap.append(absNum.toString());
+      wrap.append(raiz);
+      wrap.setAttribute('aria-label', ariaTexto);
+      return wrap;
+    }
+
+    // Denominador racionalizado > 1: radical arriba en el numerador y entero abajo
+    const frac = document.createElement('span');
+    frac.className = 'fraccion';
+    if (negativo) frac.classList.add('negativa');
+
+    const num = document.createElement('span');
+    num.className = 'numerador';
+    if (negativo) num.append('−');
+    if (absNum !== 1n) num.append(absNum.toString());
+    num.append(raiz);
+
+    const barra = document.createElement('span');
+    barra.className = 'barra';
+
+    const den = document.createElement('span');
+    den.className = 'denominador';
+    den.textContent = absDen.toString();
+
+    frac.append(num, barra, den);
+    frac.setAttribute('aria-label', ariaTexto);
     return frac;
   }
-
   function cambiarModoU3() {
     if (panelU3) panelU3.hidden = false;
     if (resultadoEl) resultadoEl.hidden = true;
