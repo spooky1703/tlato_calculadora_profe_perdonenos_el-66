@@ -328,6 +328,38 @@
     numVectores = vectoresS.length;
     renderizarVectores();
   };
+const flujoSiguientePasoU2 = {
+    'generado': { siguiente: 'li-ld', etiqueta: 'Continuar a LI o LD' },
+    'li-ld': { siguiente: 'base', etiqueta: 'Continuar a Quitar redundantes' },
+    'base': { siguiente: 'completar', etiqueta: 'Continuar a Añadir vectores' },
+    'completar': null
+  };
+
+  function configurarBotonSiguientePasoU2(datos) {
+    const btnSiguiente = document.getElementById('u2-siguiente-paso');
+    const txtSiguiente = document.getElementById('u2-siguiente-paso-texto');
+    if (!btnSiguiente || !txtSiguiente) return;
+
+    const paso = flujoSiguientePasoU2[actividad];
+    if (!paso) {
+      btnSiguiente.hidden = true;
+      btnSiguiente.onclick = null;
+      return;
+    }
+
+    txtSiguiente.textContent = paso.etiqueta;
+    btnSiguiente.hidden = false;
+    btnSiguiente.onclick = () => {
+      if (actividad === 'base' && paso.siguiente === 'completar' && Array.isArray(datos?.base) && datos.base.length) {
+        vectoresS = datos.base.map(v => v.map(x => x.aTexto()));
+        numVectores = vectoresS.length;
+      }
+
+      cambiarActividad(paso.siguiente);
+      document.getElementById('u2-calcular').click();
+      resultadoEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    };
+  }
 
   document.getElementById('u2-calcular').onclick = () => {
     errorEl.hidden = true;
@@ -377,6 +409,7 @@
         generado: 'Resultado de pertenencia', 'li-ld': 'Análisis del conjunto',
         base: 'Base del espacio generado', completar: `Base de ℝ${dimension}`
       }[actividad];
+      configurarBotonSiguientePasoU2(datos);
       resultadoEl.hidden = false;
     } catch (err) {
       mostrarError(err.message);

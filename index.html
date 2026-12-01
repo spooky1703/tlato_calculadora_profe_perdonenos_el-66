@@ -32,7 +32,7 @@
   <script src="js/matrices-cuadradas.js?v=importacion-corregible-24nov" defer></script>
   <script src="js/unidad2.js?v=flujo-30nov" defer></script>
   <script src="js/editor-vectores.js?v=auditoria-26nov" defer></script>
-  <script src="js/unidad2-vectoriales.js?v=etiquetas-u2-30nov" defer></script>
+  <script src="js/unidad2-vectoriales.js?v=nav-pasos-u2" defer></script>
   <script src="js/unidad3.js?v=flujo-30nov" defer></script>
   <script src="js/unidad3-ortogonalidad.js?v=racionalizado-1" defer></script>
   <script src="js/ayuda.js?v=conjunto-solucion-24nov" defer></script>
@@ -76,8 +76,6 @@
         <div><h1>Tlato Calculadora</h1><p>Resolución de sistemas de ecuaciones lineales mediante Gauss-Jordan</p></div>
       </div>
     </header>
-
-
 
     <div class="barra-herramientas">
       <div class="modos-unidad" role="group" aria-label="Modo de trabajo">
@@ -217,18 +215,22 @@
         <p id="u2-error" class="mensaje error" role="alert" hidden></p>
       </section>
 
-      <section id="u2-resultado" class="panel resultado" aria-labelledby="u2-titulo-resultado" hidden>
-        <h2 id="u2-titulo-resultado">Resultado</h2>
-        <div id="u2-veredicto" class="clasificacion"></div>
-        <div id="u2-detalle" class="u2-detalle"></div>
-        <div id="u2-matriz-rref" class="desplazamiento-matriz u2-matriz-visible"></div>
-        <div class="acciones-principales">
-          <button id="u2-graficar" type="button" class="boton secundario" hidden>Ver vectores y recorrido</button>
-          <button id="u2-usar-base" type="button" class="boton secundario" hidden>Usar esta base en el editor</button>
-        </div>
-        <p id="u2-limite-grafica" class="ayuda" hidden>No es posible graficar correctamente un espacio mayor a ℝ³.</p>
+ <section id="u2-resultado" class="panel resultado" aria-labelledby="u2-titulo-resultado" hidden>
+      <h2 id="u2-titulo-resultado">Resultado</h2>
+      <div id="u2-veredicto" class="clasificacion"></div>
+      <div id="u2-detalle" class="u2-detalle"></div>
+      <div id="u2-matriz-rref" class="desplazamiento-matriz u2-matriz-visible"></div>
+      <div class="acciones-principales">
+        <button id="u2-graficar" type="button" class="boton secundario" hidden>Ver vectores y recorrido</button>
+        <button id="u2-usar-base" type="button" class="boton secundario" hidden>Usar esta base en el editor</button>
+        <button id="u2-siguiente-paso" type="button" class="boton principal" hidden>
+          <span id="u2-siguiente-paso-texto">Continuar al siguiente paso</span>
+          <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+        </button>
+      </div>
+      <p id="u2-limite-grafica" class="ayuda" hidden>No es posible graficar correctamente un espacio mayor a ℝ³.</p>
 
-      </section>
+    </section>
     </div>
 
     <!-- ==================== UNIDAD 3: ORTOGONALIDAD ==================== -->
