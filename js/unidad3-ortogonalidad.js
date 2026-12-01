@@ -129,14 +129,115 @@ function normalizarComponenteVisual(comp, normaSq) {
   document.getElementById('u3-tab-gs').onclick = () => cambiarActividadU3('ortogonal');
   document.getElementById('u3-tab-ortonormal').onclick = () => cambiarActividadU3('ortonormal');
 
+  let origenDragU3 = null;
+
+  function reordenarVectorU3(idxOrigen, idxDestino) {
+    if (idxOrigen === null || idxDestino === null || idxOrigen === idxDestino) return;
+    const [movido] = vectoresS.splice(idxOrigen, 1);
+    vectoresS.splice(idxDestino, 0, movido);
+    errorEl.hidden = true;
+    renderizarVectores();
+  }
+
+  function vincularDragTarjetaU3(card, idxVector) {
+    card.draggable = true;
+    card.dataset.dragIdx = String(idxVector);
+
+    card.addEventListener('dragstart', e => {
+      origenDragU3 = idxVector;
+      card.classList.add('arrastrando-vector');
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', String(idxVector));
+      }
+    });
+
+    card.addEventListener('dragend', () => {
+      origenDragU3 = null;
+      zonaVectores.querySelectorAll('.u2-vector-card').forEach(c => {
+        c.classList.remove('arrastrando-vector', 'destino-valido');
+      });
+    });
+
+    card.addEventListener('dragover', e => {
+      if (origenDragU3 === null) return;
+      e.preventDefault();
+      if (origenDragU3 === idxVector) return;
+      card.classList.add('destino-valido');
+    });
+
+    card.addEventListener('dragleave', e => {
+      if (!card.contains(e.relatedTarget)) {
+        card.classList.remove('destino-valido');
+      }
+    });
+
+    card.addEventListener('drop', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      card.classList.remove('destino-valido');
+      reordenarVectorU3(origenDragU3, idxVector);
+      origenDragU3 = null;
+    });
+
+    const cabecera = card.querySelector('.u2-vector-cabecera-drag');
+    if (cabecera) {
+      cabecera.addEventListener('touchstart', () => {
+        origenDragU3 = idxVector;
+        card.classList.add('arrastrando-vector');
+      }, { passive: true });
+
+      cabecera.addEventListener('touchmove', e => {
+        if (origenDragU3 === null || !e.touches[0]) return;
+        e.preventDefault();
+        const toque = e.touches[0];
+        zonaVectores.querySelectorAll('.u2-vector-card').forEach(c => c.classList.remove('destino-valido'));
+        const bajoDedo = document.elementFromPoint(toque.clientX, toque.clientY)?.closest('.u2-vector-card');
+        if (bajoDedo && bajoDedo !== card && zonaVectores.contains(bajoDedo)) {
+          bajoDedo.classList.add('destino-valido');
+        }
+      }, { passive: false });
+
+      cabecera.addEventListener('touchend', e => {
+        const toque = e.changedTouches[0];
+        const bajoDedo = toque ? document.elementFromPoint(toque.clientX, toque.clientY)?.closest('.u2-vector-card') : null;
+        zonaVectores.querySelectorAll('.u2-vector-card').forEach(c => {
+          c.classList.remove('arrastrando-vector', 'destino-valido');
+        });
+        if (bajoDedo && bajoDedo !== card && zonaVectores.contains(bajoDedo)) {
+          reordenarVectorU3(origenDragU3, Number(bajoDedo.dataset.dragIdx));
+        }
+        origenDragU3 = null;
+      });
+    }
+  }
+
   function crearTarjetaVector(nombre, datos, idxVector, esResultado = false, normaSq = null) {
     const card = document.createElement('div');
     card.className = 'u2-vector-card' + (esResultado ? ' u3-vector-ortogonal' : '');
 
-    const etiqueta = document.createElement('span');
-    etiqueta.className = 'u2-vector-nombre';
-    etiqueta.textContent = nombre;
-    card.append(etiqueta);
+    if (esResultado) {
+      const etiqueta = document.createElement('span');
+      etiqueta.className = 'u2-vector-nombre';
+      etiqueta.textContent = nombre;
+      card.append(etiqueta);
+    } else {
+      const cabecera = document.createElement('div');
+      cabecera.className = 'u2-vector-cabecera-drag';
+      cabecera.title = 'Arrastra para cambiar el orden en Gram-Schmidt';
+
+      const grip = document.createElement('span');
+      grip.className = 'u2-drag-grip';
+      grip.setAttribute('aria-hidden', 'true');
+      grip.textContent = '⋮⋮';
+
+      const etiqueta = document.createElement('span');
+      etiqueta.className = 'u2-vector-nombre';
+      etiqueta.textContent = nombre;
+
+      cabecera.append(grip, etiqueta);
+      card.append(cabecera);
+    }
 
     const corchetes = document.createElement('div');
     corchetes.className = 'u2-vector-corchetes';
@@ -169,6 +270,7 @@ function normalizarComponenteVisual(comp, normaSq) {
     });
 
     card.append(corchetes);
+    if (!esResultado) vincularDragTarjetaU3(card, idxVector);
     return card;
   }
 
@@ -257,11 +359,54 @@ function normalizarComponenteVisual(comp, normaSq) {
     renderizarVectores();
     document.getElementById('u3-calcular').onclick();
   };
-
-  window.Unidad3UI = {recibirBase(base){
+window.Unidad3UI = {recibirBase(base){
     vectoresS=base.map(v=>v.slice());numVectores=vectoresS.length;dimension=vectoresS[0].length;
     cambiarActividadU3('ortogonal');renderizarVectores();document.getElementById('u3-calcular').onclick();
   }};
+
+  // Drag & Drop de archivos (.txt, .csv, .xlsx, .xls) sobre el panel de Unidad 3
+  if (panelU3 && window.ImportarMatriz) {
+    panelU3.addEventListener('dragover', e => {
+      if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
+        e.preventDefault();
+        panelU3.classList.add('arrastrando');
+      }
+    });
+    panelU3.addEventListener('dragleave', e => {
+      if (!panelU3.contains(e.relatedTarget)) panelU3.classList.remove('arrastrando');
+    });
+    panelU3.addEventListener('drop', async e => {
+      if (!e.dataTransfer?.files?.length) return;
+      e.preventDefault();
+      panelU3.classList.remove('arrastrando');
+      if (e.dataTransfer.files.length !== 1) {
+        mostrarError('Carga un solo archivo de vectores a la vez.');
+        return;
+      }
+      try {
+        const carga = await window.ImportarMatriz.leer(e.dataTransfer.files[0], true);
+        const filasMat = carga.valores;
+        const nFilas = filasMat.length;
+        const nCols = filasMat[0].length;
+        const maxDim = Math.min(window.fila_max, window.col_max - 1);
+        if (nFilas > maxDim || nCols >= window.col_max) {
+          mostrarError(`El archivo excede el límite permitido (hasta ${window.col_max - 1} vectores en ℝ${maxDim}).`);
+          return;
+        }
+        dimension = nFilas;
+        numVectores = nCols;
+        vectoresS = Array.from({ length: nCols }, (_, j) =>
+          Array.from({ length: nFilas }, (_, i) => filasMat[i][j])
+        );
+        errorEl.hidden = true;
+        renderizarVectores();
+        if (carga.errores?.length) mostrarError(window.ImportarMatriz.aviso(carga.errores));
+      } catch (err) {
+        mostrarError(err.message);
+      }
+    });
+  }
+
   document.getElementById('u3-calcular').onclick = () => {
     errorEl.hidden = true;
     try {
