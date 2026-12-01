@@ -366,31 +366,49 @@ window.Unidad3UI = {recibirBase(base){
 
   // Drag & Drop de archivos (.txt, .csv, .xlsx, .xls) sobre el panel de Unidad 3
   if (panelU3 && window.ImportarMatriz) {
-    panelU3.addEventListener('dragover', e => {
-      if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
-        e.preventDefault();
-        panelU3.classList.add('arrastrando');
-      }
-    });
-    panelU3.addEventListener('dragleave', e => {
-      if (!panelU3.contains(e.relatedTarget)) panelU3.classList.remove('arrastrando');
-    });
-    panelU3.addEventListener('drop', async e => {
-      if (!e.dataTransfer?.files?.length) return;
+    let profundidadDragU3 = 0;
+
+    const esArrastreDeArchivoU3 = e =>
+      origenDragU3 === null && e.dataTransfer && e.dataTransfer.types && e.dataTransfer.types.indexOf('Files') !== -1;
+
+    panelU3.addEventListener('dragenter', e => {
+      if (!esArrastreDeArchivoU3(e)) return;
       e.preventDefault();
+      profundidadDragU3++;
+      if (profundidadDragU3 === 1) panelU3.classList.add('arrastrando');
+    });
+
+    panelU3.addEventListener('dragover', e => {
+      if (!esArrastreDeArchivoU3(e)) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    });
+
+    panelU3.addEventListener('dragleave', e => {
+      if (!esArrastreDeArchivoU3(e)) return;
+      profundidadDragU3 = Math.max(0, profundidadDragU3 - 1);
+      if (profundidadDragU3 === 0) panelU3.classList.remove('arrastrando');
+    });
+
+    panelU3.addEventListener('drop', async e => {
+      profundidadDragU3 = 0;
       panelU3.classList.remove('arrastrando');
+      if (!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
+      e.preventDefault();
+      e.stopPropagation();
+
       if (e.dataTransfer.files.length !== 1) {
         mostrarError('Carga un solo archivo de vectores a la vez.');
         return;
       }
       try {
-        const carga = await window.ImportarMatriz.leer(e.dataTransfer.files[0], true);
+        const carga = await window.ImportarMatriz.leer(e.dataTransfer.files[0], false);
         const filasMat = carga.valores;
         const nFilas = filasMat.length;
         const nCols = filasMat[0].length;
         const maxDim = Math.min(window.fila_max, window.col_max - 1);
-        if (nFilas > maxDim || nCols >= window.col_max) {
-          mostrarError(`El archivo excede el límite permitido (hasta ${window.col_max - 1} vectores en ℝ${maxDim}).`);
+        if (nFilas < 1 || nCols < 1 || nFilas > maxDim || nCols >= window.col_max) {
+          mostrarError(`El archivo debe tener entre 1 y ${window.col_max - 1} vectores en ℝ${maxDim}.`);
           return;
         }
         dimension = nFilas;
@@ -400,7 +418,7 @@ window.Unidad3UI = {recibirBase(base){
         );
         errorEl.hidden = true;
         renderizarVectores();
-        if (carga.errores?.length) mostrarError(window.ImportarMatriz.aviso(carga.errores));
+        if (carga.errores && carga.errores.length) mostrarError(window.ImportarMatriz.aviso(carga.errores));
       } catch (err) {
         mostrarError(err.message);
       }
