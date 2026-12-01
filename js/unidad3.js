@@ -56,5 +56,19 @@
     while (y < x) { x = y; y = (x + n / x) / 2n; }
     return x;
   }
-  global.Unidad3 = {analizar, normalizar, productoPunto, raizEntera};
+  function simplificarRaiz(n) {
+    if(n < 0n) throw new Error('La raíz requiere un valor no negativo.');
+    if(n === 0n) return {fuera: 0n, dentro: 1n};
+    let dentro=n, fuera=1n;
+    const exacta=raizEntera(n);
+    if(exacta*exacta===n)return {fuera:exacta,dentro:1n};
+    // Extraer cuadrados pequeños; lo restante permanece exacto bajo la raíz.
+    for(let d=2n;d<=1000n && d*d<=dentro;d++) {
+      while(dentro%(d*d)===0n){dentro/=d*d;fuera*=d;}
+    }
+    const resto=raizEntera(dentro);
+    if(resto*resto===dentro){fuera*=resto;dentro=1n;}
+    return {fuera,dentro};
+  }
+  global.Unidad3 = {analizar, normalizar, productoPunto, raizEntera, simplificarRaiz};
 })(window);

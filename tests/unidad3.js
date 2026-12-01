@@ -57,3 +57,11 @@ assert.equal(normalizada.ortogonales[0][0].aTexto(),'2');
 assert.equal(normalizada.normasCuadradas[0].aTexto(),'4');
 assert.equal(normalizada.normasCuadradas[1].aTexto(),'9');
 console.log('Añadir no quita vectores; normalizar no completa ni ortogonaliza.');
+
+for(const n of [0n,1n,8n,12n,72n,10n**100n+1n,1009n**2n*1013n]){
+ const r=U3.simplificarRaiz(n);assert.equal(r.fuera*r.fuera*r.dentro,n);
+}
+assert.equal(U3.simplificarRaiz(72n).fuera,6n);
+assert.equal(U3.simplificarRaiz(72n).dentro,2n);
+vm.runInContext('window.Unidad3.simplificarRaiz(10n**100n+1n)',c,{timeout:1000});
+console.log('Radicales racionalizados: equivalencia exacta y trabajo acotado comprobados.');

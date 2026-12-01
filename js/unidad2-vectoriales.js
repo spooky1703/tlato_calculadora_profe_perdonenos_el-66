@@ -360,7 +360,6 @@
     numVectores = vectoresS.length;
     renderizarVectores();
   };
-
   document.getElementById('u2-calcular').onclick = () => {
     errorEl.hidden = true;
     try {
