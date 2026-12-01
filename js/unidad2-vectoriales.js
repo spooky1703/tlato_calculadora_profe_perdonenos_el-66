@@ -328,19 +328,38 @@
     numVectores = vectoresS.length;
     renderizarVectores();
   };
-const flujoSiguientePasoU2 = {
-    'generado': { siguiente: 'li-ld', etiqueta: 'Continuar a LI o LD' },
-    'li-ld': { siguiente: 'base', etiqueta: 'Continuar a Quitar redundantes' },
-    'base': { siguiente: 'completar', etiqueta: 'Continuar a Añadir vectores' },
-    'completar': null
-  };
+function obtenerSiguientePasoU2(datos) {
+    if (actividad === 'generado') {
+      return { siguiente: 'li-ld', etiqueta: 'Continuar a LI o LD' };
+    }
+
+    if (actividad === 'li-ld') {
+      if (!datos.independientes) {
+        return { siguiente: 'base', etiqueta: 'Obtener base (quitar redundantes)' };
+      }
+      if (numVectores < dimension) {
+        return { siguiente: 'completar', etiqueta: 'Completar base de ℝ' + dimension };
+      }
+      return null;
+    }
+
+    if (actividad === 'base') {
+      const dimBase = Array.isArray(datos?.base) ? datos.base.length : numVectores;
+      if (dimBase > 0 && dimBase < dimension) {
+        return { siguiente: 'completar', etiqueta: 'Completar base de ℝ' + dimension };
+      }
+      return null;
+    }
+
+    return null;
+  }
 
   function configurarBotonSiguientePasoU2(datos) {
     const btnSiguiente = document.getElementById('u2-siguiente-paso');
     const txtSiguiente = document.getElementById('u2-siguiente-paso-texto');
     if (!btnSiguiente || !txtSiguiente) return;
 
-    const paso = flujoSiguientePasoU2[actividad];
+    const paso = obtenerSiguientePasoU2(datos);
     if (!paso) {
       btnSiguiente.hidden = true;
       btnSiguiente.onclick = null;
