@@ -31,17 +31,18 @@ function normalizarComponenteVisual(comp, normaSq) {
     const q = normaSq.d;
     const pq = p * q;
 
-    // Extraer el mayor factor cuadrado f² tal que p*q = f² * d (con d libre de cuadrados)
+    // 1. Extraer el mayor factor cuadrado f² tal que p*q = f² * d (con d libre de cuadrados)
     let fuera = window.Unidad3.raizEntera(pq);
     while (fuera > 1n && pq % (fuera * fuera) !== 0n) {
       fuera -= 1n;
     }
     const dentro = pq / (fuera * fuera);
 
-    // Coeficiente racional simplificado: (comp.n * fuera) / (comp.d * p)
+    // 2. Simplificar el coeficiente racional: (comp.n * fuera) / (comp.d * p)
+    //    Equivalencia exacta: (a/b) / sqrt(p/q) = (a * f * sqrt(d)) / (b * p)
     const coef = new F(comp.n * fuera, comp.d * p);
 
-    // Si dentro === 1n, la raíz es exacta y el resultado es una fracción simple
+    // 3. Si dentro === 1n, la raíz era exacta y el resultado es puramente racional
     if (dentro === 1n) {
       return fraccionVisual(coef);
     }
@@ -60,30 +61,30 @@ function normalizarComponenteVisual(comp, normaSq) {
     contenido.textContent = dentro.toString();
     raiz.append(signo, contenido);
 
+    const exprArriba = document.createElement('span');
+    exprArriba.style.display = 'inline-flex';
+    exprArriba.style.alignItems = 'center';
+    exprArriba.style.gap = '1px';
+    if (negativo) exprArriba.append('−');
+    if (absNum !== 1n) exprArriba.append(absNum.toString());
+    exprArriba.append(raiz);
+
     const ariaTexto = `${negativo ? 'menos ' : ''}${absNum !== 1n ? absNum.toString() + ' ' : ''}raíz de ${dentro}${absDen !== 1n ? ' sobre ' + absDen : ''}`;
 
-    // Si el denominador racionalizado es 1, no se dibuja barra de fracción
+    // 4. Si el denominador racionalizado es 1, devolver ±√d o ±N√d sin barra
     if (absDen === 1n) {
-      const wrap = document.createElement('span');
-      wrap.style.display = 'inline-flex';
-      wrap.style.alignItems = 'center';
-      if (negativo) wrap.append('−');
-      if (absNum !== 1n) wrap.append(absNum.toString());
-      wrap.append(raiz);
-      wrap.setAttribute('aria-label', ariaTexto);
-      return wrap;
+      exprArriba.setAttribute('aria-label', ariaTexto);
+      return exprArriba;
     }
 
-    // Denominador racionalizado > 1: radical arriba en el numerador y entero abajo
+    // 5. Denominador racionalizado > 1: radical arriba en el numerador y entero abajo
     const frac = document.createElement('span');
     frac.className = 'fraccion';
     if (negativo) frac.classList.add('negativa');
 
     const num = document.createElement('span');
     num.className = 'numerador';
-    if (negativo) num.append('−');
-    if (absNum !== 1n) num.append(absNum.toString());
-    num.append(raiz);
+    num.append(exprArriba);
 
     const barra = document.createElement('span');
     barra.className = 'barra';
