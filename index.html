@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,600,0,0" />
-  <link rel="stylesheet" href="css/estilos.css?v=limpieza-u2-30nov">
+  <link rel="stylesheet" href="css/estilos.css?v=flujo-1dic">
   <script src="js/tema.js" defer></script>
   <script src="js/navegacion.js" defer></script>
   <script src="js/configuracion.js?v=limites-2" defer></script>
@@ -22,7 +22,7 @@
   <script src="js/espacio-soluciones.js?v=anterior-25nov" defer></script>
   <script src="js/visualizacion-soluciones.js?v=anterior-25nov" defer></script>
   <script src="js/espacio-columnas.js?v=auditoria-26nov" defer></script>
-  <script src="js/grafica-columnas.js?v=etiquetas-u2-30nov" defer></script>
+  <script src="js/grafica-columnas.js?v=flujo-1dic" defer></script>
   <script src="js/guia-importacion.js?v=guia-carga-22nov" defer></script>
   <script src="js/practica-modelo.js?v=modos-24nov" defer></script>
   <script src="js/practica-ui.js?v=combinacion-25nov" defer></script>
@@ -32,10 +32,11 @@
   <script src="js/matrices-cuadradas.js?v=importacion-corregible-24nov" defer></script>
   <script src="js/unidad2.js?v=flujo-30nov" defer></script>
   <script src="js/editor-vectores.js?v=auditoria-26nov" defer></script>
-  <script src="js/unidad2-vectoriales.js?v=etiquetas-u2-30nov" defer></script>
+  <script src="js/unidad2-vectoriales.js?v=flujo-1dic" defer></script>
   <script src="js/unidad3.js?v=flujo-30nov" defer></script>
-  <script src="js/unidad3-ortogonalidad.js?v=flujo-30nov" defer></script>
-  <script src="js/ayuda.js?v=conjunto-solucion-24nov" defer></script>
+  <script src="js/unidad3-ortogonalidad.js?v=flujo-1dic" defer></script>
+  <script src="js/guia-graficas.js?v=1dic" defer></script>
+  <script src="js/ayuda.js?v=flujo-1dic" defer></script>
 </head>
 <body>
   <main class="contenedor">
@@ -223,7 +224,10 @@
         <div id="u2-detalle" class="u2-detalle"></div>
         <div id="u2-matriz-rref" class="desplazamiento-matriz u2-matriz-visible"></div>
         <div class="acciones-principales">
-          <button id="u2-graficar" type="button" class="boton secundario" hidden>Ver vectores y recorrido</button>
+          <button id="u2-ver-li" type="button" class="boton secundario" hidden>Comprobar LI / LD</button>
+          <button id="u2-preparar-base" type="button" class="boton principal" hidden>Preparar base</button>
+          <button id="u2-ortogonalizar" type="button" class="boton principal" hidden>Ortogonalizar en U3</button>
+          <button id="u2-graficar" type="button" class="boton secundario" hidden>Ver gráfica</button>
           <button id="u2-usar-base" type="button" class="boton secundario" hidden>Usar esta base en el editor</button>
         </div>
         <p id="u2-limite-grafica" class="ayuda" hidden>No es posible graficar correctamente un espacio mayor a ℝ³.</p>
@@ -319,7 +323,7 @@
         </div>
 
         <div id="u3-base-vectores" class="desplazamiento-matriz"></div>
-        <button id="u3-usar-ortogonal" type="button" class="boton secundario" hidden>Normalizar esta base</button>
+        <button id="u3-usar-ortogonal" type="button" class="boton secundario" hidden>Ortonormalizar</button>
 
         <div id="u3-propiedades-box" hidden>
           <h3>Verificación de propiedades</h3>
@@ -340,7 +344,13 @@
 
   <dialog id="modal-ayuda" aria-labelledby="titulo-ayuda">
     <div class="modal-cabecera"><div class="identidad-bienvenida"><span class="logo-tlato logo-pequeno"><img src="assets/tlato-limpio.png?v=4" width="40" height="40" alt=""></span><h2 id="titulo-ayuda">¿Cómo usar Tlato?</h2></div><button id="cerrar-ayuda" class="boton cerrar" aria-label="Cerrar ayuda">×</button></div>
-    <div class="secciones-ayuda" role="group" aria-label="Tema de ayuda"><button type="button" id="ayuda-calculadora" class="boton" aria-pressed="true">Calculadora</button><button type="button" id="ayuda-carga" class="boton" aria-pressed="false">Cargar TXT / Excel</button></div>
+    <div class="secciones-ayuda" role="group" aria-label="Tema de ayuda"><button type="button" id="ayuda-calculadora" class="boton" aria-pressed="true">Calculadora</button><button type="button" id="ayuda-carga" class="boton" aria-pressed="false">Cargar TXT / Excel</button><button type="button" id="ayuda-graficas" class="boton" aria-pressed="false">Gráficas</button></div>
+    <section id="guia-graficas" hidden aria-label="Recorrido animado de las gráficas">
+      <canvas id="demo-graficas" width="620" height="300" role="img" aria-label="Vectores morados, recorrido verde hasta gamma y giro de la vista"></canvas>
+      <p id="texto-guia-graficas" aria-live="polite"></p>
+      <button id="pausa-guia-graficas" type="button" class="boton">Pausar</button>
+      <button id="repetir-guia-graficas" type="button" class="boton">Repetir</button>
+    </section>
     <div id="recorrido-calculadora">
     <p class="introduccion-recorrido">Mira cómo funciona. Puedes probarla cuando quieras.</p>
     <div class="demo-guia">

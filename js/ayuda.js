@@ -144,12 +144,16 @@
     if (valor) frame = requestAnimationFrame(animar);
   }
   function mostrarTema(tema) {
-    const carga = tema === 'archivo';
-    $('recorrido-calculadora').hidden = carga;
+    const carga = tema === 'archivo', grafica = tema === 'graficas';
+    $('guia-graficas').hidden=!grafica;
+    $('ayuda-graficas').setAttribute('aria-pressed',String(grafica));
+    window.GuiaGraficas.detener();
+    $('recorrido-calculadora').hidden = carga||grafica;
     $('guia-archivo').hidden = !carga;
-    $('ayuda-calculadora').setAttribute('aria-pressed', String(!carga));
+    $('ayuda-calculadora').setAttribute('aria-pressed', String(!carga&&!grafica));
     $('ayuda-carga').setAttribute('aria-pressed', String(carga));
-    if (carga) { reproducir(false); window.GuiaImportacion.iniciar(); }
+    if(grafica){reproducir(false);window.GuiaImportacion.detener();window.GuiaGraficas.iniciar();}
+    else if (carga) { reproducir(false); window.GuiaImportacion.iniciar(); }
     else { window.GuiaImportacion.detener(); dibujar(); reproducir(!matchMedia('(prefers-reduced-motion: reduce)').matches); }
   }
   function abrirRecorrido() {
@@ -157,6 +161,7 @@
   }
   window.AyudaTlato = {mostrar: mostrarTema};
   $('ayuda-calculadora').onclick = () => mostrarTema('calculadora');
+  $('ayuda-graficas').onclick = () => mostrarTema('graficas');
   $('ayuda-carga').onclick = () => mostrarTema('archivo');
   $('como-usar').onclick = abrirRecorrido;
   $('cerrar-ayuda').onclick = () => ayuda.close();
@@ -166,6 +171,7 @@
   $('siguiente-ayuda').onclick = () => ir(1);
   $('anterior-ayuda').onclick = () => ir(-1);
   ayuda.addEventListener('close', () => {
+    window.GuiaGraficas.detener();
     reproducir(false);
     try { localStorage.setItem('tlato-recorrido-visto', '1'); } catch { /* El recorrido manual sigue disponible. */ }
   });

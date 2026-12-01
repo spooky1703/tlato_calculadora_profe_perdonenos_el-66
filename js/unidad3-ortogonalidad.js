@@ -206,8 +206,13 @@
     numVectores = vectoresS.length;
     cambiarActividadU3('ortonormal');
     renderizarVectores();
+    document.getElementById('u3-calcular').onclick();
   };
 
+  window.Unidad3UI = {recibirBase(base){
+    vectoresS=base.map(v=>v.slice());numVectores=vectoresS.length;dimension=vectoresS[0].length;
+    cambiarActividadU3('ortogonal');renderizarVectores();document.getElementById('u3-calcular').onclick();
+  }};
   document.getElementById('u3-calcular').onclick = () => {
     errorEl.hidden = true;
     try {

@@ -45,3 +45,12 @@ casos.get('u3-tab-gs').onclick();casos.get('u3-calcular').onclick();
 casos.get('u3-usar-ortogonal').onclick();casos.get('u3-calcular').onclick();
 assert(casos.get('u3-error').hidden);
 console.log('Operaciones separadas: quitar → añadir y ortogonalizar → normalizar sin pasos ocultos.');
+
+const flujo=preparar([['1','1','-1'],['1','0','-1'],['1','-1','-1']]);
+flujo.get('u2-calcular').onclick();flujo.get('u2-ver-li').onclick();
+assert.equal(flujo.get('u2-veredicto').textContent,'Conjunto LD');
+flujo.get('u2-preparar-base').onclick();assert.equal(flujo.get('u2-ortogonalizar').hidden,false);
+flujo.get('u2-ortogonalizar').onclick();assert(!flujo.get('u3-resultado').hidden);
+flujo.get('u3-usar-ortogonal').onclick();assert(flujo.get('u3-error').hidden);
+assert(flujo.get('u3-veredicto').textContent.includes('ortonormal'));
+console.log('Flujo completo: pertenencia → LI/LD → preparar base → U3 → ortonormalizar.');

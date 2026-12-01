@@ -11,6 +11,7 @@
   const sub=n=>String(n).replace(/\d/g,d=>'₀₁₂₃₄₅₆₇₈₉'[d]);
   const corto=n=>Number(n.toPrecision(4)).toString();
   let etiquetas=[],encuadre=null,limiteAjuste=5;
+  const posicionesEtiquetas=new Map();
   function proyectar(v) {
     const a=v[0]*Math.cos(azimut)-v[1]*Math.sin(azimut);
     const b=v[0]*Math.sin(azimut)+v[1]*Math.cos(azimut);
@@ -41,15 +42,17 @@
     for(const {p,texto,color} of etiquetas) {
       const w=ctx.measureText(texto).width+12,h=24;
       let x=0,y=0;
-      for(let intento=0;intento<36;intento++) {
+      for(let candidato=0;candidato<37;candidato++) {
+        const intento=candidato===0?(posicionesEtiquetas.get(texto)||0):candidato-1;
         const angulo=intento*Math.PI/4,distancia=14+Math.floor(intento/8)*24;
         x=Math.max(4,Math.min(canvas.width-w-4,p[0]+Math.cos(angulo)*distancia));
         y=Math.max(48,Math.min(canvas.height-h-(modoVectores?44:4),p[1]+Math.sin(angulo)*distancia-h));
-        if(!cajas.some(c=>x<c.x+c.w+3&&x+w+3>c.x&&y<c.y+c.h+3&&y+h+3>c.y))break;
+        if(!cajas.some(c=>x<c.x+c.w+3&&x+w+3>c.x&&y<c.y+c.h+3&&y+h+3>c.y)){posicionesEtiquetas.set(texto,intento);break;}
       }
       cajas.push({x,y,w,h});
       ctx.beginPath();ctx.moveTo(...p);ctx.lineTo(x+w/2,y+h/2);ctx.strokeStyle=color+'80';ctx.lineWidth=1;ctx.stroke();
-      ctx.fillStyle='rgba(255,255,255,.88)';ctx.fillRect(x,y,w,h);
+      ctx.beginPath();ctx.arc(p[0],p[1],2.5,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,.94)';ctx.fillRect(x,y,w,h);
       ctx.fillStyle=color;ctx.fillText(texto,x+6,y+17);
     }
   }
@@ -105,13 +108,13 @@
         const recorte=E.segmento(paso.inicio,paso.fin,limite);
         if(E.extremo(paso.fin,limite).fuera)fuera=true;
         if(recorte.length) {
-          ctx.setLineDash([6,5]);linea(numero(recorte[0]),numero(recorte[1]),colorVector(paso.indice),3);ctx.setLineDash([]);
-          const fin=numero(recorte[1]),q=proyectar(fin);ctx.beginPath();ctx.arc(...q,3,0,Math.PI*2);ctx.fillStyle=colorVector(paso.indice);ctx.fill();
+          ctx.setLineDash([6,5]);linea(numero(recorte[0]),numero(recorte[1]),'#23845b',3);ctx.setLineDash([]);
+          const fin=numero(recorte[1]),q=proyectar(fin);ctx.beginPath();ctx.arc(...q,3,0,Math.PI*2);ctx.fillStyle='#23845b';ctx.fill();
           const inicio=proyectar(numero(recorte[0])),angulo=Math.atan2(q[1]-inicio[1],q[0]-inicio[0]);
           if(Math.hypot(q[0]-inicio[0],q[1]-inicio[1])>2){ctx.beginPath();ctx.moveTo(...q);ctx.lineTo(q[0]-9*Math.cos(angulo-.4),q[1]-9*Math.sin(angulo-.4));ctx.lineTo(q[0]-9*Math.cos(angulo+.4),q[1]-9*Math.sin(angulo+.4));ctx.closePath();ctx.fill();}
-          const etiqueta = modoVectores ? `${nombreVector(paso.indice)}c${sub(paso.indice+1)}` : `α${sub(paso.indice+1)}${nombreVector(paso.indice)}`;
+          const etiqueta = modoVectores ? `c${sub(paso.indice+1)}${nombreVector(paso.indice)}` : `α${sub(paso.indice+1)}${nombreVector(paso.indice)}`;
           const centro = numero(recorte[0]).map((v,i)=>(v+fin[i])/2);
-          rotulo(modoVectores?centro:fin,etiqueta,colorVector(paso.indice));
+          rotulo(modoVectores?centro:fin,etiqueta,'#23845b');
         }
       }
     }
@@ -134,15 +137,16 @@
   }
   function abrir() {
     if(!modelo)return;
+    posicionesEtiquetas.clear();
     $('titulo-columnas').textContent=modoVectores?'Combinación lineal y espacio generado':'Espacio generado por las columnas';
     $('nombre-columnas').textContent=modoVectores?'Mostrar vectores α':'Mostrar columnas 𝛾 de A';
     $('nombre-combinacion').textContent=modoVectores?'Mostrar recorrido hasta γ':'Mostrar combinación';
-    $('colores-grafica').textContent=modoVectores?'Morado: α / recorrido · Verde: espacio generado · Azul o rojo: γ. Arrastra para girar.':'Gris: ventana de dibujo · Verde: espacio generado · Azul: b dentro · Rojo: b fuera. Arrastra para girar.';
+    $('colores-grafica').textContent=modoVectores?'Morado: α · Verde: recorrido y espacio generado · Azul o rojo: γ. Arrastra para girar.':'Gris: ventana de dibujo · Verde: espacio generado · Azul: b dentro · Rojo: b fuera. Arrastra para girar.';
     $('ver-combinacion').checked=false;$('control-combinacion').hidden=!modelo.pertenece;
     limite=E.escala(modelo);limiteAjuste=limite;azimut=-2.18;elevacion=-.38;$('ver-columnas').checked=true;
     const forma=['el origen','una recta','un plano','todo ℝ³'][modelo.dimension];
     $('descripcion-columnas').textContent=`Las columnas de A generan ${forma}. ${modelo.pertenece?'b pertenece a ese espacio: el sistema tiene '+(modelo.tipo==='unica'?'solución única.':'infinitas soluciones.'):'b queda fuera: el sistema no tiene solución.'}`;
-    if(modoVectores)$('descripcion-columnas').textContent=`${modelo.pertenece?'γ pertenece':'γ no pertenece'} · Espacio generado: ${forma}.`;
+    if(modoVectores)$('descripcion-columnas').textContent=`${modelo.pertenece?'γ pertenece al espacio generado':'γ no pertenece al espacio generado'} · ${forma}.`;
     $('nota-columnas').hidden=modoVectores;
     $('nota-columnas').textContent=`Aquí se representan vectores de ℝ${modelo.ambiente===1?'¹':modelo.ambiente===2?'²':'³'}, no los valores de las incógnitas.${modelo.ambiente<3?' Las coordenadas restantes se completan con cero.':''}`;
     const leyenda=$('leyenda-columnas');leyenda.replaceChildren();

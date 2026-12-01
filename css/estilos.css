@@ -898,3 +898,6 @@ input.celda { cursor: text; }
 #controles-parametros[hidden] { display: none !important; }
 
 .u2-matriz-visible { margin: 24px 0; padding: 12px 0; }
+#demo-graficas { display:block; width:100%; height:auto; border:1px solid var(--borde); border-radius:14px; }
+#guia-graficas { padding:12px 0; }
+#texto-guia-graficas { line-height:1.5; min-height:3em; }

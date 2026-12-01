@@ -181,6 +181,7 @@
   function renderizarVectores() {
     resultadoEl.hidden = true;
     datosGrafica = null; baseParaEditor = null;
+    for(const id of ['u2-ver-li','u2-preparar-base','u2-ortogonalizar']) document.getElementById(id).hidden=true;
     document.getElementById('u2-graficar').hidden = true;
     document.getElementById('u2-usar-base').hidden = true;
     document.getElementById('u2-limite-grafica').hidden = true;
@@ -319,6 +320,37 @@
     matrizRrefEl.replaceChildren(tabla);
   }
 
+  document.getElementById('u2-ver-li').onclick = () => {
+    cambiarActividad('li-ld'); document.getElementById('u2-calcular').onclick();
+  };
+  document.getElementById('u2-preparar-base').onclick = () => {
+    try {
+      errorEl.hidden=true;
+      const r=window.Unidad2.completar(vectoresS);
+      baseParaEditor=r.baseCompleta;
+      const quitados=r.originales.length-r.base.length, añadidos=r.agregados.length;
+      veredictoEl.textContent=`Base de ℝ${dimension}`;
+      detalleEl.replaceChildren();
+      const p=document.createElement('p');p.className='ayuda';
+      p.textContent=quitados||añadidos?`Se quitaron ${quitados} vectores redundantes y se añadieron ${añadidos}.`:'Tu conjunto ya es una base; no fue necesario cambiarlo.';
+      detalleEl.append(p);
+      renderizarRref(Array.from({length:dimension},(_,i)=>baseParaEditor.map(v=>v[i])),baseParaEditor.length,false);
+      document.getElementById('u2-titulo-resultado').textContent='Base preparada';
+      document.getElementById('u2-ortogonalizar').hidden=false;
+      document.getElementById('u2-usar-base').hidden=false;
+      document.getElementById('u2-preparar-base').hidden=true;
+      document.getElementById('u2-graficar').hidden=true;
+      document.getElementById('u2-limite-grafica').hidden=true;
+      document.getElementById('u2-ver-li').hidden=true;
+      resultadoEl.hidden=false;
+    } catch(e){mostrarError(e.message);}
+  };
+  document.getElementById('u2-ortogonalizar').onclick = () => {
+    if(!baseParaEditor?.length)return;
+    const copia=baseParaEditor.map(v=>v.map(x=>x.aTexto()));
+    cambiarUnidad('3');window.Unidad3UI.recibirBase(copia);
+  };
+
   document.getElementById('u2-graficar').onclick = () => {
     if (datosGrafica) window.GraficaColumnas.abrirVectores(datosGrafica, numVectores);
   };
@@ -336,16 +368,22 @@
         ? window.Unidad2.anadir(vectoresS)
         : window.Unidad2.analizar(vectoresS, vectorGamma, actividad);
       const res = datos.resultado;
+      document.getElementById('u2-ver-li').hidden=actividad!=='generado';
+      document.getElementById('u2-preparar-base').hidden=false;
+      document.getElementById('u2-ortogonalizar').hidden=actividad!=='base'&&actividad!=='completar';
       datosGrafica = actividad === 'generado' ? Array.from({length: dimension}, (_, i) => [...datos.originales.map(v => v[i]), F.desdeTexto(vectorGamma[i])]) : null;
       baseParaEditor = actividad === 'base' ? datos.base : actividad === 'completar' ? datos.baseCompleta : null;
       document.getElementById('u2-graficar').hidden = !datosGrafica || dimension > 3;
       document.getElementById('u2-limite-grafica').hidden = !datosGrafica || dimension <= 3;
       document.getElementById('u2-usar-base').hidden = !baseParaEditor || !baseParaEditor.length;
+      document.getElementById('u2-ortogonalizar').hidden = !baseParaEditor?.length;
       renderizarRref(res.matriz, numVectores);
       detalleEl.replaceChildren();
 
       if (actividad === 'generado') {
         veredictoEl.textContent = datos.pertenece ? 'γ sí pertenece al espacio generado ⟨S⟩' : 'γ no pertenece al espacio generado ⟨S⟩';
+        const ceros=datos.coeficientes?.map((c,i)=>c.esCero()?`c${i+1} = 0`:null).filter(Boolean)||[];
+        if(ceros.length){const p=document.createElement('p');p.className='ayuda';p.textContent=ceros.join(' · ');detalleEl.append(p);}
       } else if (actividad === 'li-ld') {
         veredictoEl.textContent = datos.independientes ? 'Conjunto LI' : 'Conjunto LD';
       } else {
