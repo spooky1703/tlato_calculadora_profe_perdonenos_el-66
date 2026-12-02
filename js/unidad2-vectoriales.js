@@ -474,7 +474,47 @@ function crearTarjetaVector(nombre, datos, esGamma, idxVector) {
     renderizarVectores();
   };
 
-// Drag & Drop de archivos (.txt, .csv, .xlsx, .xls) sobre el panel de Unidad 2
+// Carga unificada de archivos (.txt, .csv, .xlsx, .xls) por botón o Drag & Drop en Unidad 2
+  async function cargarArchivoVectoresU2(archivo) {
+    if (!archivo || !window.ImportarMatriz) return;
+    try {
+      const carga = await window.ImportarMatriz.leer(archivo, false);
+      const filasMat = carga.valores;
+      const nFilas = filasMat.length;
+      const nCols = filasMat[0].length;
+      const maxDim = Math.min(window.fila_max, window.col_max - 1);
+      if (nFilas < 1 || nCols < 1 || nFilas > maxDim || nCols >= window.col_max) {
+        mostrarError(`El archivo debe tener entre 1 y ${window.col_max - 1} vectores en ℝ${maxDim}.`);
+        return;
+      }
+      dimension = nFilas;
+      numVectores = nCols;
+      vectoresS = Array.from({ length: nCols }, (_, j) =>
+        Array.from({ length: nFilas }, (_, i) => filasMat[i][j])
+      );
+      vectorGamma = Array(dimension).fill('0');
+      errorEl.hidden = true;
+      renderizarVectores();
+      if (carga.errores && carga.errores.length) mostrarError(window.ImportarMatriz.aviso(carga.errores));
+    } catch (err) {
+      mostrarError(err.message);
+    }
+  }
+
+  const btnSubirU2 = document.getElementById('u2-btn-subir');
+  const inputArchivoU2 = document.getElementById('u2-input-archivo');
+  if (btnSubirU2 && inputArchivoU2) {
+    btnSubirU2.addEventListener('click', () => {
+      inputArchivoU2.value = '';
+      inputArchivoU2.click();
+    });
+    inputArchivoU2.addEventListener('change', async () => {
+      if (inputArchivoU2.files && inputArchivoU2.files[0]) {
+        await cargarArchivoVectoresU2(inputArchivoU2.files[0]);
+      }
+    });
+  }
+
   if (panelU2 && window.ImportarMatriz) {
     let profundidadDragU2 = 0;
 
@@ -511,28 +551,7 @@ function crearTarjetaVector(nombre, datos, esGamma, idxVector) {
         mostrarError('Carga un solo archivo de vectores a la vez.');
         return;
       }
-      try {
-        const carga = await window.ImportarMatriz.leer(e.dataTransfer.files[0], false);
-        const filasMat = carga.valores;
-        const nFilas = filasMat.length;
-        const nCols = filasMat[0].length;
-        const maxDim = Math.min(window.fila_max, window.col_max - 1);
-        if (nFilas < 1 || nCols < 1 || nFilas > maxDim || nCols >= window.col_max) {
-          mostrarError(`El archivo debe tener entre 1 y ${window.col_max - 1} vectores en ℝ${maxDim}.`);
-          return;
-        }
-        dimension = nFilas;
-        numVectores = nCols;
-        vectoresS = Array.from({ length: nCols }, (_, j) =>
-          Array.from({ length: nFilas }, (_, i) => filasMat[i][j])
-        );
-        vectorGamma = Array(dimension).fill('0');
-        errorEl.hidden = true;
-        renderizarVectores();
-        if (carga.errores && carga.errores.length) mostrarError(window.ImportarMatriz.aviso(carga.errores));
-      } catch (err) {
-        mostrarError(err.message);
-      }
+      await cargarArchivoVectoresU2(e.dataTransfer.files[0]);
     });
   }
 
