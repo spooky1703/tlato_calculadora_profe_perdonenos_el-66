@@ -348,7 +348,11 @@ function crearTarjetaVector(nombre, datos, esGamma, idxVector) {
 
     const info = textosActividad[nueva];
     document.getElementById('u2-titulo-actividad').textContent = info.titulo;
-    document.getElementById('u2-desc-actividad').textContent = info.desc;
+    const descU2 = document.getElementById('u2-desc-actividad');
+    if (descU2) {
+      descU2.textContent = '';
+      descU2.hidden = true;
+    }
     document.getElementById('u2-calcular').innerHTML =
       `<span class="material-symbols-outlined" aria-hidden="true">calculate</span> ${info.boton}`;
     errorEl.hidden = true;

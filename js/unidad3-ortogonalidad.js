@@ -112,13 +112,16 @@ function normalizarComponenteVisual(comp, normaSq) {
     const desc = document.getElementById('u3-desc-actividad');
     const btn = document.getElementById('u3-calcular');
 
+    if (desc) {
+      desc.textContent = '';
+      desc.hidden = true;
+    }
+
     if (nueva === 'ortogonal') {
       titulo.textContent = 'Base ortogonal';
-      desc.textContent = 'Captura S = {α₁, α₂, …, αₙ} para obtener una base ortogonal B = {u₁, u₂, …, uₙ} mediante Gram-Schmidt.';
       btn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">calculate</span> Obtener base ortogonal';
     } else {
       titulo.textContent = 'Bases ortonormales';
-      desc.textContent = 'Introduce vectores ortogonales no nulos. Cada uno se divide entre su norma, sin añadir ni quitar vectores.';
       btn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">calculate</span> Normalizar vectores';
     }
 
